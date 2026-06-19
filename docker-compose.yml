@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:14.2
+    restart: always
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: test_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data/
+
+  nxginx:
+    depends_on:
+      - api
+      - client
+    restart: always
+    build:
+      dockerfile: Dockerfile
+      context: "./nginx"
+    ports:
+      - "3050:80"
+
+  api:
+    restart: always
+    build:
+      dockerfile: Dockerfile
+      context: './api'
+    depends_on:
+      - db
+    volumes:
+      - /api/node_modules
+      - ./api:/api
+    ports:
+      - '3001:3000'
+
+  client:
+    build:
+      dockerfile: Dockerfile
+      context: "./client"
+    depends_on:
+      - api
+    volumes:
+      - /app/node_modules
+      - ./client:/app
+    ports:
+      - "4000:3000"
+
+volumes:
+  pg_data:
